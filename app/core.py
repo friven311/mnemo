@@ -186,6 +186,16 @@ def clean_state(raw):
     if isinstance(raw.get("flags"), dict):
         out["flags"] = {str(k)[:24]: v for k, v in list(raw["flags"].items())[:50]
                         if isinstance(v, (int, str, bool))}
+    pal = []
+    for p in list(raw.get("palaces", []))[:10]:
+        if not isinstance(p, dict):
+            continue
+        name = str(p.get("name", ""))[:40].strip()
+        pts = [str(x)[:40].strip() for x in list(p.get("pts", []))[:10]
+               if isinstance(x, str) and str(x).strip()]
+        if name and pts:
+            pal.append({"name": name, "pts": pts})
+    out["palaces"] = pal
     daily = raw.get("daily")
     if isinstance(daily, dict):
         out["daily"] = {str(k)[:16]: v for k, v in daily.items() if isinstance(v, (int, str, list))}
