@@ -206,15 +206,6 @@ body{background:var(--bg2);color:var(--txt);
 </div>
 <script>
 'use strict';
-// Полностью отключаем нижнюю кнопку Telegram (MainButton)
-(function () {
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (!tg || !tg.MainButton) return;
-  tg.MainButton.hide();
-  ['show', 'setText', 'enable', 'showProgress', 'setParams'].forEach(function (m) {
-    try { tg.MainButton[m] = function () {}; } catch (e) {}
-  });
-})();
 /* ================= ДАННЫЕ (из content/*.json бэкенда) ================= */
 const PAIRS=[["пень","дрель"],["кукушка","автобус"],["ветка","двор"],["гранат","соль"],["клык","зАмок"],["змея","барабан"],["червяк","лапша"],["гора","комната"],["петух","карта"],["голова","поганка"],["кошелек","дельфин"],["лошадь","санки"],["коса","камень"],["корова","шпага"],["кеды","выдра"],["лимон","театр"],["лук","кружка"],["лопата","саксофон"],["танк","метеорит"],["тюлень","халат"],["цапля","кеды"],["ананас","река"],["телефон","стол"],["НЛО","бревно"]];
 const CHAINS=[["пчела","самолёт","ведро","таракан","подушка","ракета","снег","кружка"],["ёж","телевизор","апельсин","мост","свеча","самокат","зонт","метеорит"],["носок","планета","клубника","медведь","розетка","вампир","пустыня","зеркало"]];
@@ -612,7 +603,9 @@ const views = {
       return h;
     }
     /* шаг 5 — результат: честный процент */
-    setMB('⭐ Подписка — 350 Stars / 30 дней', ()=>go('pay'));
+    const nf=LESSONS.find(l=>l.free&&!S.done.includes(l.id));
+    if (nf) setMB('Урок '+nf.id+' — продолжить ▶️', ()=>go('lesson/'+nf.id));
+    else setMB('⭐ Подписка — 350 Stars / 30 дней', ()=>go('pay'));
     const res=T.result||{};
     const ch=(res.chain!==undefined)?res.chain:(res.chainOk?8:0);
     const pct=Math.round(((res.pairs||0)+ch)/14*100);
@@ -627,7 +620,9 @@ const views = {
       <div style="text-align:left;margin-top:12px"><b>В платных уроках вы узнаете, как запоминать любые даты и числа, тексты и многое другое!</b>
       <div class="preview">${BCH.map(x=>`<div class="pc"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>
       <div class="sub" style="margin-top:8px">06 — это «Н» и «Ж», спрятанные в слове. Так любые даты и числа превращаются в картинки-образы.</div></div>
-      <button class="btn acc" onclick="go('pay')">Открыть весь курс</button>
+      ${nf?`<button class="btn acc" onclick="go('lesson/${nf.id}')">Продолжить бесплатно — урок ${nf.id}: ${nf.title}</button>
+      <button class="btn ghost" onclick="go('pay')">⭐ Открыть весь курс — 350 Stars / 30 дней</button>`
+        :`<button class="btn acc" onclick="go('pay')">Открыть весь курс</button>`}
       <button class="btn ghost" onclick="shareResult()">📣 Похвастаться результатом</button>
       <button class="btn ghost" onclick="go('home')">Позже</button></div>`;
   },
@@ -1236,7 +1231,10 @@ function finishTrial(){
   S.trialBest=ok; addXP(100); questInc('round',1); touchStreak(); checkAch(); save(); go('trial');
 }
 function completeLesson(id){
-  if(!S.done.includes(id)){ S.done.push(id); addXP(100); toast('📚 Урок '+id+' пройден: +100 XP'); save(); checkAch(); }
+  const wasNew=!S.done.includes(id);
+  if(wasNew){ S.done.push(id); addXP(100); toast('📚 Урок '+id+' пройден: +100 XP'); save(); checkAch(); }
+  const nf=LESSONS.find(l=>l.free&&!S.done.includes(l.id));
+  if(wasNew&&!nf&&!subActive()){ toast('🎓 Бесплатные уроки пройдены — откройте полный курс'); save(); go('pay'); return; }
   go('lesson/'+id);
 }
 
